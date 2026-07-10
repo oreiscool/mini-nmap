@@ -5,41 +5,38 @@ import (
 	"fmt"
 	"net/netip"
 	"os"
-	"strconv"
+
+	"github.com/oreiscool/mini-nmap/internal/parser"
 )
 
 func main() {
 	scanner := bufio.NewScanner(os.Stdin)
 
-	var ipAddress string
+	var ipAddress netip.Addr
 	var portNo uint16
 
 	if scanner.Scan() {
 		ipAddr := scanner.Text()
 
-		parsedVal, err := netip.ParseAddr(ipAddr)
+		parsedIP, err := parser.ParseIP(ipAddr)
 		if err != nil {
-			fmt.Println("Error: ", err)
+			fmt.Println("Error parsing IP: ", err)
 			return
 		}
 
-		if !parsedVal.Is4() {
-			fmt.Println("Error: IPAddress should be IPv4")
-			return
-		}
-
-		ipAddress = ipAddr
+		ipAddress = parsedIP
 	}
 
 	if scanner.Scan() {
 		portStr := scanner.Text()
 
-		parsedVal, err := strconv.ParseUint(portStr, 10, 16)
+		parsedPort, err := parser.ParsePort(portStr)
 		if err != nil {
-			fmt.Println("Error: ", err)
+			fmt.Println("Error parsing Port: ", err)
 			return
 		}
-		portNo = uint16(parsedVal)
+
+		portNo = uint16(parsedPort)
 	}
 
 	fmt.Printf("IPAddress and Port is: %s:%d\n", ipAddress, portNo)
