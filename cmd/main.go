@@ -18,7 +18,7 @@ func main() {
 	var portNo uint16
 
 	for {
-		fmt.Print("Input IP Address: ")
+		fmt.Print("Input IP Address/Hostname: ")
 		if !inputReader.Scan() {
 			fmt.Println("\nExiting...")
 			return
