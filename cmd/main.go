@@ -17,30 +17,44 @@ func main() {
 	var ipAddress netip.Addr
 	var portNo uint16
 
-	fmt.Print("Input IP Address: ")
-	if inputReader.Scan() {
-		ipAddr := inputReader.Text()
+	for {
+		fmt.Print("Input IP Address: ")
+		if !inputReader.Scan() {
+			fmt.Println("\nExiting...")
+			return
+		}
 
+		ipAddr := inputReader.Text()
 		parsedIP, err := parser.ParseIP(ipAddr)
 		if err != nil {
 			fmt.Println("Error parsing IP: ", err)
-			return
+			continue
 		}
 
 		ipAddress = parsedIP
+		break
 	}
 
-	fmt.Print("Input Port: ")
-	if inputReader.Scan() {
-		portStr := inputReader.Text()
-
-		parsedPort, err := parser.ParsePort(portStr)
-		if err != nil {
-			fmt.Println("Error parsing Port: ", err)
+	for {
+		fmt.Print("Input Port: ")
+		if !inputReader.Scan() {
+			fmt.Println("\nExiting...")
 			return
 		}
 
+		portStr := inputReader.Text()
+		parsedPort, err := parser.ParsePort(portStr)
+		if err != nil {
+			fmt.Println("Error parsing Port: ", err)
+			continue
+		}
+
 		portNo = parsedPort
+		break
+	}
+
+	if err := inputReader.Err(); err != nil {
+		fmt.Println("Input error: ", err)
 	}
 
 	fmt.Printf("IPAddress and Port is: %s:%d\n", ipAddress, portNo)
