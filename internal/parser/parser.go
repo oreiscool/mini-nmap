@@ -1,3 +1,4 @@
+// Package parser handles validation and parsing of target IP addresses and port ranges
 package parser
 
 import (
