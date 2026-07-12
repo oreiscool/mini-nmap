@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -51,11 +53,92 @@ func ParseIP(ipAddr string) (netip.Addr, error) {
 	return parsedVal, nil
 }
 
-func ParsePort(portStr string) (uint16, error) {
-	parsedVal, err := strconv.ParseUint(portStr, 10, 16)
-	if err != nil {
-		return 0, err
+func ParsePorts(portStr string) ([]uint16, error) {
+	seenPorts := make(map[uint16]bool)
+
+	for chunk := range strings.SplitSeq(portStr, ",") {
+		cleanChunk := strings.TrimSpace(chunk)
+
+		if cleanChunk == "" {
+			continue
+		}
+
+		foundPorts, err := parseChunk(cleanChunk)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, port := range foundPorts {
+			seenPorts[port] = true
+		}
 	}
 
-	return uint16(parsedVal), nil
+	finalPorts := make([]uint16, 0, len(seenPorts))
+
+	for port := range seenPorts {
+		finalPorts = append(finalPorts, port)
+	}
+
+	slices.Sort(finalPorts)
+
+	return finalPorts, nil
+}
+
+func parseChunk(chunk string) ([]uint16, error) {
+	cleanChunk := strings.TrimSpace(chunk)
+
+	if strings.Contains(chunk, "-") {
+		return parseRange(chunk)
+	}
+
+	parsedVal, err := strconv.ParseUint(cleanChunk, 10, 16)
+	if err != nil {
+		return nil, fmt.Errorf("invalid port format: %s", cleanChunk)
+	}
+
+	if parsedVal == 0 {
+		return nil, errors.New("port 0 is reserved and invalid for scanning")
+	}
+
+	return []uint16{uint16(parsedVal)}, nil
+}
+
+func parseRange(chunk string) ([]uint16, error) {
+	subParts := strings.Split(chunk, "-")
+
+	if len(subParts) != 2 {
+		return nil, fmt.Errorf("invalid range syntax (too many dashes): %s", chunk)
+	}
+
+	startStr := strings.TrimSpace(subParts[0])
+	endStr := strings.TrimSpace(subParts[1])
+
+	if startStr == "" || endStr == "" {
+		return nil, fmt.Errorf("missing range boundary parametre: %s", chunk)
+	}
+
+	startPort, err1 := strconv.ParseUint(startStr, 10, 16)
+	endPort, err2 := strconv.ParseUint(endStr, 10, 16)
+
+	if err1 != nil || err2 != nil {
+		return nil, errors.New("invalid port format")
+	}
+
+	if startPort > endPort {
+		return nil, fmt.Errorf("inverted range: start port %d is greater than end port %d", startPort, endPort)
+	}
+
+	if startPort == 0 {
+		return nil, errors.New("port 0 is reserved and invalid for scanning")
+	}
+
+	rangeSize := (endPort - startPort) + 1
+
+	portsInRange := make([]uint16, 0, rangeSize)
+
+	for i := startPort; i <= endPort; i++ {
+		portsInRange = append(portsInRange, uint16(i))
+	}
+
+	return portsInRange, nil
 }

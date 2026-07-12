@@ -15,7 +15,7 @@ func main() {
 	inputReader := bufio.NewScanner(os.Stdin)
 
 	var ipAddress netip.Addr
-	var portNo uint16
+	var targetPorts []uint16
 
 	for {
 		fmt.Print("Input IP Address/Hostname: ")
@@ -36,20 +36,23 @@ func main() {
 	}
 
 	for {
-		fmt.Print("Input Port: ")
+		fmt.Print("Input Port(s): ")
 		if !inputReader.Scan() {
 			fmt.Println("\nExiting...")
 			return
 		}
 
 		portStr := inputReader.Text()
-		parsedPort, err := parser.ParsePort(portStr)
+		parsedPorts, err := parser.ParsePorts(portStr)
 		if err != nil {
-			fmt.Println("Error parsing Port: ", err)
+			fmt.Println("Error parsing Port(s): ", err)
 			continue
 		}
 
-		portNo = parsedPort
+		targetPorts = parsedPorts
+
+		fmt.Printf("IPAddress: %s | Port(s): %v\n", ipAddress, portStr)
+
 		break
 	}
 
@@ -57,27 +60,38 @@ func main() {
 		fmt.Println("Input error: ", err)
 	}
 
-	fmt.Printf("IPAddress and Port is: %s:%d\n", ipAddress, portNo)
-
 	fmt.Println("\nScanning...")
 	startTime := time.Now()
 
-	status, err := scanner.ScanPort(ipAddress, portNo)
-	if err != nil {
-		fmt.Println("An unknown error occured: ", err)
-		return
+	var openPorts []uint16
+	var filteredPorts []uint16
+	closedPorts := 0
+
+	for _, port := range targetPorts {
+		status, err := scanner.ScanPort(ipAddress, port)
+		if err != nil {
+			fmt.Println("An unknow error occured: ", err)
+			continue
+		}
+
+		switch status {
+		case scanner.Open:
+			openPorts = append(openPorts, port)
+			fmt.Printf("Result: Port %d is Open!\n", port)
+		case scanner.Filtered:
+			filteredPorts = append(filteredPorts, port)
+			fmt.Printf("Result: Port %d is Filtered!\n", port)
+		case scanner.Closed:
+			closedPorts++
+		}
 	}
 
 	duration := time.Since(startTime)
 
-	switch status {
-	case scanner.Open:
-		fmt.Printf("Result: Port %d is Open!\n", portNo)
-	case scanner.Closed:
-		fmt.Printf("Result: Port %d is Closed!\n", portNo)
-	case scanner.Filtered:
-		fmt.Printf("Result: Port %d is Filtered!\n", portNo)
-	}
+	fmt.Println("\n---Scan Summary---")
+	fmt.Printf("Open Ports:     %v\n", openPorts)
+	fmt.Printf("Filtered Ports: %v\n", filteredPorts)
+	fmt.Printf("Closed Ports:   %d\n", closedPorts)
 
 	fmt.Printf("\nScan completed in: %v\n", duration)
 }
