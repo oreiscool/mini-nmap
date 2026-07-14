@@ -166,9 +166,9 @@ func main() {
 	fmt.Println("\n---Scan Summary---")
 	fmt.Printf("Open Ports:     %v\n", openStr)
 	fmt.Printf("Filtered Ports: %v\n", filteredStr)
-	fmt.Printf("Closed Ports:   %d\n", closedPorts)
+	fmt.Printf("Closed Ports:   %d port(s)\n", closedPorts)
 	if unknownPorts > 0 {
-		fmt.Printf("Unknown Ports: %d\n", unknownPorts)
+		fmt.Printf("Unknown Ports: %d port(s)\n", unknownPorts)
 	}
 
 	fmt.Printf("\nScan completed in: %v\n", duration)
