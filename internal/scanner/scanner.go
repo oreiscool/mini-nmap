@@ -1,4 +1,4 @@
-// Package scanner provides tools for probing network ports and determining their status
+// Package scanner provides tools for probing network ports and determining their status.
 package scanner
 
 import (
