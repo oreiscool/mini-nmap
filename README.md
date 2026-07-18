@@ -18,6 +18,21 @@ cd mini-nmap
 go build -o mini-nmap ./cmd
 ```
 
+## Project Structure
+
+```
+.
+├── cmd
+│   └── main.go          # Entry point, CLI I/O (prompts, output formatting)
+├── internal
+│   ├── parser
+│   │   └── parser.go    # Port spec parsing (single, list, range, combinations)
+│   └── scanner
+│       └── scanner.go   # TCP connection logic, worker pool
+├── go.mod
+└── LICENSE
+```
+
 ## Usage
 
 ```
